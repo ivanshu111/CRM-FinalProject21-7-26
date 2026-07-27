@@ -29,6 +29,7 @@ import { EmployeeDetails } from "../admin/EmployeeDetails";
 import { CustomerDetails } from "../customers/CustomerDetails";
 import { InteractionHistory } from "../interactions/InteractionHistory";
 import { ResignationForm } from "./ResignationForm";
+import { ChangePasswordForm } from "./ChangePasswordForm";
 import { getProfile } from "../../api/authApi";
 import { toast } from "react-hot-toast";
 import {
@@ -64,6 +65,7 @@ export const Dashboard = () => {
   const [pendingAccessRequests, setPendingAccessRequests] = useState([]);
   const [employeeSubTab, setEmployeeSubTab] = useState("directory");
   const [isResignModalOpen, setIsResignModalOpen] = useState(false);
+  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
   
   // Block removal form states
   const [unblockReason, setUnblockReason] = useState("");
@@ -395,6 +397,12 @@ export const Dashboard = () => {
                     Request Resignation
                   </button>
                 )}
+                <button
+                  onClick={() => setIsChangePasswordModalOpen(true)}
+                  className="text-xs font-bold text-slate-300 hover:text-white transition-all py-1.5 px-3 rounded-lg hover:bg-slate-800/60 cursor-pointer"
+                >
+                  Change Password
+                </button>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -1619,6 +1627,17 @@ export const Dashboard = () => {
         title="Interaction History"
       >
         <InteractionHistory customerId={selectedCustomerId} />
+      </Modal>
+
+      <Modal
+        isOpen={isChangePasswordModalOpen}
+        onClose={() => setIsChangePasswordModalOpen(false)}
+        title="Change Password"
+      >
+        <ChangePasswordForm
+          onSuccess={() => setIsChangePasswordModalOpen(false)}
+          onCancel={() => setIsChangePasswordModalOpen(false)}
+        />
       </Modal>
     </div>
   );

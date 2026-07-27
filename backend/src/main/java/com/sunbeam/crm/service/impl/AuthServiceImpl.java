@@ -1,6 +1,7 @@
 package com.sunbeam.crm.service.impl;
 
 import com.sunbeam.crm.dto.RegisterRequest;
+import com.sunbeam.crm.dto.UpdatePasswordRequestDto;
 import com.sunbeam.crm.dto.UserResponseDto;
 import com.sunbeam.crm.entity.EmployeeStatus;
 import com.sunbeam.crm.entity.Role;
@@ -64,5 +65,27 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         return modelMapper.map(user, UserResponseDto.class);
+    }
+
+    @Override
+    public void updatePassword(UpdatePasswordRequestDto dto) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        Users user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (!passwordEncoder.matches(dto.getCurrentPassword(), user.getPassword())) {
+            throw new RuntimeException("Current password is incorrect");
+        }
+
+        if (dto.getNewPassword() == null || dto.getNewPassword().trim().isEmpty()) {
+            throw new RuntimeException("New password cannot be empty");
+        }
+
+        if (passwordEncoder.matches(dto.getNewPassword(), user.getPassword())) {
+            throw new RuntimeException("New password cannot be the same as current password");
+        }
+
+        user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        userRepository.save(user);
     }
 }

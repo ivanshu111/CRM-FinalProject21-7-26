@@ -52,3 +52,7 @@ export const requestUnblock = (reason) => {
   return api.post("/api/employee/request-unblock", { reason });
 };
 
+export const updatePassword = (data) => {
+  return api.post("/api/employee/update-password", data);
+};
+

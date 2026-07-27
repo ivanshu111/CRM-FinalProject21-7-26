@@ -1,12 +1,17 @@
 package com.sunbeam.crm.controller;
 
 import com.sunbeam.crm.dto.ResignationRequestDto;
+import com.sunbeam.crm.dto.UpdatePasswordRequestDto;
 import com.sunbeam.crm.service.AdminService;
+import com.sunbeam.crm.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/employee")
@@ -14,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 public class EmployeeController {
 
     private final AdminService adminService;
+    private final AuthService authService;
 
     @PostMapping("/resign")
     @PreAuthorize("hasRole('EMPLOYEE')")
@@ -28,5 +34,14 @@ public class EmployeeController {
         String reason = body.get("reason");
         adminService.requestUnblock(reason);
         return ResponseEntity.ok("Unblock request submitted successfully");
+    }
+
+    @PostMapping("/update-password")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
+    public ResponseEntity<?> updatePassword(@Valid @RequestBody UpdatePasswordRequestDto dto) {
+        authService.updatePassword(dto);
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Password updated successfully");
+        return ResponseEntity.ok(response);
     }
 }
