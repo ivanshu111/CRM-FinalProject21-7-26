@@ -31,6 +31,10 @@ export const AddInteractionForm = ({ customerId, onSuccess, onCancel }) => {
     }
   };
 
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const minDate = tomorrow.toISOString().split("T")[0];
+  
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <div className="text-red-500 text-sm">{error}</div>}
@@ -69,7 +73,8 @@ export const AddInteractionForm = ({ customerId, onSuccess, onCancel }) => {
           <label className="block text-sm font-medium text-gray-700">Next Follow-up</label>
           <input
             type="date"
-            name="nextFollowUpDate"
+            name="nextFollowUpDate" 
+            min={minDate}
             value={formData.nextFollowUpDate}
             onChange={handleChange}
             className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"

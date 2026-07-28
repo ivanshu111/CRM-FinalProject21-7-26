@@ -36,6 +36,11 @@ public class EmployeeController {
         return ResponseEntity.ok("Unblock request submitted successfully");
     }
 
+    @GetMapping("/analytics/conversion-rate/{employeeId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    public ResponseEntity<Double> getConversionRateByEmployee(@PathVariable Integer employeeId) {
+        double conversionRate = adminService.getConversionRateByEmployee(employeeId);
+        return ResponseEntity.ok(conversionRate);
     @PostMapping("/update-password")
     @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public ResponseEntity<?> updatePassword(@Valid @RequestBody UpdatePasswordRequestDto dto) {

@@ -19,4 +19,8 @@ public interface LeadsRepository extends JpaRepository<Leads, Integer> {
 
     @Query("SELECT l.employee FROM Leads l WHERE l.status = com.sunbeam.crm.entity.LeadStatus.CLOSED GROUP BY l.employee ORDER BY COUNT(l) DESC")
     List<Users> findBestPerformingEmployee();
+
+    long countByEmployeeId(Integer employeeId);
+
+    long countByEmployeeIdAndStatus(Integer employeeId, LeadStatus leadStatus);
 }

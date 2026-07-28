@@ -15,12 +15,19 @@ import {
   getPendingAccessRequests,
   approveAccessRequest,
   rejectAccessRequest,
+  blockEmployee,
+  unblockEmployee,
+  softDeleteEmployee,
+  approveResignation,
+  rejectResignation,
+  restoreEmployee
 } from "../../api/adminApi";
 import {
   getMyCustomers,
   getInterestedCustomers,
   getNotInterestedCustomers,
   requestUnblock,
+  getEmployeeConversionRate
 } from "../../api/employeeApi";
 import Modal from "../../components/Modal";
 import { RegisterForm } from "../auth/RegisterForm";
@@ -79,12 +86,18 @@ export const Dashboard = () => {
   const [customerSearch, setCustomerSearch] = useState("");
   const [employeeSearch, setEmployeeSearch] = useState("");
 
+  const [employeeConversionRate, setEmployeeConversionRate] = useState(0);
+ 
   const [stats, setStats] = useState({
     customers: 0,
     leads: 0,
     closedLeads: 0,
     conversionRate: 0,
-    bestEmployee: "N/A",
+    bestEmployee: {
+    id: null,
+    name: "N/A",
+    conversionRate: 0,
+  },
   });
   const navigate = useNavigate();
 
@@ -120,8 +133,11 @@ export const Dashboard = () => {
 
   const fetchData = () => {
     if (user) {
+      console.log("fetchData called");
+      console.log("Current user:", user);
       if (user.role === "ADMIN") {
         // Fetch Admin stats
+        console.log("Admin fetchData running");
         Promise.all([
           getCustomerCount(),
           getLeadsCount(),
@@ -131,15 +147,17 @@ export const Dashboard = () => {
           getAllCustomers({ page: 0, size: 10000 }),
         ])
           .then(([cust, leads, closed, conv, best, allCust]) => {
+            console.log("Fresh customers from API:", allCust.data.content);
             setStats({
               customers: cust.data,
               leads: leads.data,
               closedLeads: closed.data,
               conversionRate: conv.data,
-              bestEmployee: best.data || "N/A",
+              bestEmployee: best.data,
             });
 
             const content = allCust.data.content || [];
+            setCustomers(content);
 
             // Calculate breakdown from existing customer list
             const counts = content.reduce((acc, curr) => {
@@ -188,7 +206,6 @@ export const Dashboard = () => {
             setMyCustomers(allRes.data);
             setInterestedCustomers(intRes.data);
             setNotInterestedCustomers(notIntRes.data);
-
             const closedCount = allRes.data.filter(
               (c) => c.status === "CLOSED",
             ).length;
@@ -199,6 +216,18 @@ export const Dashboard = () => {
             }));
           })
           .catch((err) => console.error("Error fetching employee data:", err));
+
+          // Fetch logged-in employee's conversion rate
+          getEmployeeConversionRate(user.id)
+          .then((res) => {
+            console.log("Employee ID:", user.id);
+            console.log("Employee Conversion Rate Response:", res.data);
+
+            setEmployeeConversionRate(res.data);
+          })
+          .catch((err) => {
+            console.error("Error fetching employee conversion rate:", err);
+          });
       }
     }
   };
@@ -219,6 +248,7 @@ export const Dashboard = () => {
     navigate("/login");
     return null;
   }
+
 
   const handleLogout = () => {
     logout();
@@ -301,17 +331,55 @@ export const Dashboard = () => {
   };
 
   const handleStarEmployeeClick = () => {
-    if (
-      stats.bestEmployee &&
-      stats.bestEmployee !== "N/A" &&
-      stats.bestEmployee !== "No top performing employee found"
-    ) {
-      const starEmp = employees.find((emp) => emp.name === stats.bestEmployee);
-      if (starEmp) {
-        handleEmployeeClick(starEmp.id);
-      }
+    if (stats.bestEmployee.id) {handleStarEmployeeClick
+      handleEmployeeClick(stats.bestEmployee.id);
     }
   };
+
+  const handleApproveResignation = async (id) => {
+    if (!window.confirm("Are you sure you want to APPROVE this resignation? This employee will be inactivated and their customers reassigned to you.")) return;
+    try {
+      await approveResignation(id);
+      toast.success("Resignation approved successfully!");
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to approve resignation.");
+    }
+  };
+
+  const handleRejectResignation = async (id) => {
+    if (!window.confirm("Are you sure you want to REJECT this resignation?")) return;
+    try {
+      await rejectResignation(id);
+      toast.success("Resignation request rejected.");
+      fetchData();
+      
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to reject resignation.");
+    }
+  };  
+  
+    const handleUnblockEmployee = async (id) => {
+      if (!window.confirm("Are you sure you want to unblock this employee? Their status will be set back to ACTIVE.")) return;
+      try {
+        await unblockEmployee(id);
+        toast.success("Employee unblocked successfully!");
+        fetchData();
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to unblock employee.");
+      }
+    };
+  
+    const handleRestoreEmployee = async (id) => {
+      if (!window.confirm("Are you sure you want to restore this employee? Their status will be set back to ACTIVE.")) return;
+      try {
+        await restoreEmployee(id);
+        toast.success("Employee restored successfully!");
+        fetchData();
+      } catch (err) {
+        toast.error(err.response?.data?.message || "Failed to restore employee.");
+      }
+    };
 
   const filteredEmployees = employees.filter((emp) => {
     const term = employeeSearch.toLowerCase();
@@ -553,7 +621,7 @@ export const Dashboard = () => {
                         </div>
                         <dd className="mt-1 text-2xl font-extrabold text-slate-900 tracking-tight">{stats.customers}</dd>
                         <p className="text-[10px] text-emerald-600 font-semibold mt-2 flex items-center gap-1">
-                          <span>↑ 12%</span> <span className="text-slate-400 font-medium">vs last month</span>
+                          
                         </p>
                       </div>
                     </div>
@@ -674,7 +742,7 @@ export const Dashboard = () => {
                             Star Employee
                           </p>
                           <p className="text-2xl font-bold text-gray-900">
-                            {stats.bestEmployee}
+                            {stats.bestEmployee.name}
                           </p>
                         </div>
                       </div>
@@ -686,11 +754,11 @@ export const Dashboard = () => {
                           <div className="w-full bg-gray-200 rounded-full h-2.5">
                             <div
                               className="bg-indigo-600 h-2.5 rounded-full"
-                              style={{ width: `${stats.conversionRate}%` }}
+                              style={{ width: `${stats.bestEmployee.conversionRate}%` }}
                             ></div>
                           </div>
                           <p className="text-xs text-gray-600 mt-2">
-                            Target reached: {stats.conversionRate.toFixed(2)}%
+                            Target reached: {stats.bestEmployee.conversionRate.toFixed(2)}%
                             of closed deals.
                           </p>
                         </div>
@@ -955,7 +1023,25 @@ export const Dashboard = () => {
                                   {emp.resignationRequestedAt ? new Date(emp.resignationRequestedAt).toLocaleString() : "N/A"}
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                  <button className="text-amber-600 hover:text-amber-900 bg-amber-50 px-3 py-1 rounded-lg transition-colors cursor-pointer font-semibold">Review</button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleApproveResignation(emp.id);
+                                    }}
+                                    className="text-green-600 hover:text-green-900 bg-green-50 px-3 py-1 rounded-lg transition-colors cursor-pointer font-semibold"
+                                  >
+                                    Approve
+                                  </button>
+
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleRejectResignation(emp.id);
+                                    }}
+                                    className="text-red-600 hover:text-red-900 bg-red-50 px-3 py-1 rounded-lg transition-colors cursor-pointer font-semibold ml-2"
+                                  >
+                                    Reject
+                                  </button>
                                 </td>
                               </tr>
                             ))
@@ -1019,7 +1105,15 @@ export const Dashboard = () => {
                                   {emp.blockedUntil ? new Date(emp.blockedUntil).toLocaleString() : "N/A"}
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                  <button className="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-1 rounded-lg transition-colors cursor-pointer font-semibold">View Details</button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleUnblockEmployee(emp.id);
+                                    }}
+                                    className="text-green-600 hover:text-green-900 bg-green-50 px-3 py-1 rounded-lg transition-colors cursor-pointer font-semibold"
+                                  >
+                                    Unblock
+                                  </button>
                                 </td>
                               </tr>
                             ))
@@ -1076,7 +1170,15 @@ export const Dashboard = () => {
                                   {emp.deletedByEmail || "System Admin"}
                                 </td>
                                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                  <button className="text-rose-600 hover:text-rose-900 bg-rose-50 px-3 py-1 rounded-lg transition-colors cursor-pointer font-semibold">Audit Logs</button>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleRestoreEmployee(emp.id);
+                                    }}
+                                    className="text-green-600 hover:text-green-900 bg-green-50 px-3 py-1 rounded-lg transition-colors cursor-pointer font-semibold"
+                                  >
+                                    Restore
+                                  </button>
                                 </td>
                               </tr>
                             ))
@@ -1400,6 +1502,89 @@ export const Dashboard = () => {
                   </div>
                 </div>
               </div>
+
+
+              <div className="bg-white overflow-hidden shadow rounded-lg">
+                <div className="px-4 py-5 sm:p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <dt className="text-sm font-medium text-gray-500">
+                        My Conversion Rate
+                      </dt>
+
+                      <p className="mt-1 text-xs text-gray-400">
+                        Closed deals vs. assigned customers
+                      </p>
+                    </div>
+
+                    {/* Circular Progress */}
+                    <div className="relative h-20 w-20">
+                      <svg
+                        className="h-20 w-20 -rotate-90"
+                        viewBox="0 0 36 36"
+                      >
+                        {/* Background Circle */}
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="#e5e7eb"
+                          strokeWidth="3"
+                        />
+
+                        {/* Progress Circle */}
+                        <path
+                          d="M18 2.0845
+                            a 15.9155 15.9155 0 0 1 0 31.831
+                            a 15.9155 15.9155 0 0 1 0 -31.831"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeDasharray={`${employeeConversionRate}, 100`}
+                          className="text-indigo-600 transition-all duration-700"
+                        />
+                      </svg>
+
+                      {/* Percentage in Center */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-sm font-bold text-gray-900">
+                          {employeeConversionRate.toFixed(1)}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Progress Bar */}
+                  <div className="mt-5">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-xs font-medium text-gray-500">
+                        Performance
+                      </span>
+
+                      <span className="text-xs font-bold text-indigo-600">
+                        {employeeConversionRate >= 70
+                          ? "Excellent"
+                          : employeeConversionRate >= 40
+                          ? "Good"
+                          : "Needs Improvement"}
+                      </span>
+                    </div>
+
+                    <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                      <div
+                        className="bg-indigo-600 h-2 rounded-full transition-all duration-700"
+                        style={{
+                          width: `${Math.min(employeeConversionRate, 100)}%`,
+                        }}
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              
 
               {/* My Customers Table */}
               <div className="bg-slate-50 shadow rounded-lg border border-slate-200/50">

@@ -1,10 +1,6 @@
 package com.sunbeam.crm.service.impl;
 
-import com.sunbeam.crm.dto.CustomerResponseDto;
-import com.sunbeam.crm.dto.EmployeeResponseDto;
-import com.sunbeam.crm.dto.InteractionResponseDto;
-import com.sunbeam.crm.dto.ResignationRequestDto;
-import com.sunbeam.crm.dto.BlockRequestDto;
+import com.sunbeam.crm.dto.*;
 import com.sunbeam.crm.entity.Customer;
 import com.sunbeam.crm.entity.LeadStatus;
 import com.sunbeam.crm.entity.Role;
@@ -102,11 +98,25 @@ public class AdminServiceImpl implements AdminService {
     }
 
     @Override
-    public String getBestPerformingEmployee() {
-        return leadsRepository.findBestPerformingEmployee().stream()
+    public BestEmployeeDto getBestPerformingEmployee() {
+        return leadsRepository.findBestPerformingEmployee()
+                .stream()
                 .findFirst()
-                .map(user -> user.getName())
-                .orElse("No top performing employee found");
+                .map(employee -> {
+
+                    double conversionRate = getConversionRateByEmployee(employee.getId());
+
+                    return new BestEmployeeDto(
+                            employee.getId(),
+                            employee.getName(),
+                            conversionRate
+                    );
+                })
+                .orElse(new BestEmployeeDto(
+                        null,
+                        "No top performing employee found",
+                        0.0
+                ));
     }
 
     // Employee Resignation
@@ -317,6 +327,26 @@ public class AdminServiceImpl implements AdminService {
         userRepository.save(employee);
     }
 
+    @Override
+    public double getConversionRateByEmployee(Integer employeeId) {
+
+        long totalLeads = leadsRepository.countByEmployeeId(employeeId);
+
+        long closedDeals = leadsRepository.countByEmployeeIdAndStatus(
+                employeeId,
+                LeadStatus.CLOSED
+        );
+
+        if (totalLeads == 0) {
+            return 0.0;
+        }
+
+        double rawRate = ((double) closedDeals / totalLeads) * 100;
+
+        return BigDecimal.valueOf(rawRate)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+    }
     @Override
     public List<EmployeeResponseDto> getPendingAccessRequests() {
         List<Users> users = userRepository.findByRoleAndEmployeeStatus(Role.EMPLOYEE, EmployeeStatus.PENDING);

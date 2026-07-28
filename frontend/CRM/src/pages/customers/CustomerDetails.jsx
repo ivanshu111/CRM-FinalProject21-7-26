@@ -54,7 +54,10 @@ export const CustomerDetails = ({ customerId, onUpdate }) => {
       });
       toast.success(`Customer successfully reassigned to ${selectedEmp.name}!`);
       fetchCustomerData();
-      if (onUpdate) onUpdate();
+      if (onUpdate){
+        console.log("on update called");
+        onUpdate();
+      } 
     } catch (err) {
       console.error("Reassignment error:", err);
       toast.error(err.response?.data?.message || "Failed to reassign customer.");
@@ -167,7 +170,9 @@ export const CustomerDetails = ({ customerId, onUpdate }) => {
                       className="text-xs font-semibold text-gray-700 border border-gray-300 rounded-xl p-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white cursor-pointer shadow-sm"
                     >
                       <option value="">Choose Employee...</option>
-                      {employees.map((emp) => (
+                      {employees
+                      .filter((emp) => emp.employeeStatus === "ACTIVE")
+                      .map((emp) => (
                         <option key={emp.id} value={emp.id}>
                           {emp.name}
                         </option>

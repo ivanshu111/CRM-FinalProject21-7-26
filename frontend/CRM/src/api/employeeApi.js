@@ -52,6 +52,8 @@ export const requestUnblock = (reason) => {
   return api.post("/api/employee/request-unblock", { reason });
 };
 
+export const getEmployeeConversionRate = (employeeId) => {
+  return api.get(`/api/employee/analytics/conversion-rate/${employeeId}`);
 export const updatePassword = (data) => {
   return api.post("/api/employee/update-password", data);
 };
