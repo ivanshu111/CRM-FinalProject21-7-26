@@ -35,7 +35,7 @@ export const ResignationForm = ({ onSuccess, onCancel }) => {
 
   // Get tomorrow's date for min attribute
   const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setDate(tomorrow.getDate() + 60);
   const minDate = tomorrow.toISOString().split("T")[0];
 
   return (

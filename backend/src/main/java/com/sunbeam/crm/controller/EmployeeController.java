@@ -29,4 +29,11 @@ public class EmployeeController {
         adminService.requestUnblock(reason);
         return ResponseEntity.ok("Unblock request submitted successfully");
     }
+
+    @GetMapping("/analytics/conversion-rate/{employeeId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'EMPLOYEE')")
+    public ResponseEntity<Double> getConversionRateByEmployee(@PathVariable Integer employeeId) {
+        double conversionRate = adminService.getConversionRateByEmployee(employeeId);
+        return ResponseEntity.ok(conversionRate);
+    }
 }

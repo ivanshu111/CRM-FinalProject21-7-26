@@ -1,10 +1,6 @@
 package com.sunbeam.crm.service;
 
-import com.sunbeam.crm.dto.CustomerResponseDto;
-import com.sunbeam.crm.dto.EmployeeResponseDto;
-import com.sunbeam.crm.dto.InteractionResponseDto;
-import com.sunbeam.crm.dto.ResignationRequestDto;
-import com.sunbeam.crm.dto.BlockRequestDto;
+import com.sunbeam.crm.dto.*;
 
 import java.util.List;
 
@@ -19,7 +15,7 @@ public interface AdminService {
     List<InteractionResponseDto> getAllInteractions();
 
     double getConversionRate();
-    String getBestPerformingEmployee();
+    BestEmployeeDto getBestPerformingEmployee();
 
     // Employee Resignation
     void submitResignation(ResignationRequestDto requestDto);
@@ -42,5 +38,7 @@ public interface AdminService {
     void softDeleteEmployee(Integer employeeId);
     List<EmployeeResponseDto> getDeletedEmployees();
     void restoreEmployee(Integer employeeId);
+
+    double getConversionRateByEmployee(Integer employeeId);
 }
 

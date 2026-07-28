@@ -17,18 +17,18 @@ CrmApplication {
 		SpringApplication.run(CrmApplication.class, args);
 	}
 
-//	@Bean
-//	CommandLineRunner init(UserRepository repo, PasswordEncoder encoder) {
-//		return args -> {
-//			if(repo.findByEmail("ivanshu@gmail.com").isEmpty()) {
-//				Users admin = new Users();
-//				admin.setEmail("ivanshu@gmail.com");
-//				admin.setPassword(encoder.encode("ivanshu007"));
-//				admin.setRole(Role.ADMIN);
-//				repo.save(admin);
-//			}
-//		};
-//	}
+	@Bean
+	CommandLineRunner init(UserRepository repo, PasswordEncoder encoder) {
+		return args -> {
+			if(repo.findByEmail("jui@gmail.com").isEmpty()) {
+				Users admin = new Users();
+				admin.setEmail("jui@gmail.com");
+				admin.setPassword(encoder.encode("jui005"));
+				admin.setRole(Role.ADMIN);
+				repo.save(admin);
+			}
+		};
+	}
 
 
 
