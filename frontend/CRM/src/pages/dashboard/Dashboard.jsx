@@ -218,9 +218,6 @@ export const Dashboard = () => {
           // Fetch logged-in employee's conversion rate
           getEmployeeConversionRate(user.id)
           .then((res) => {
-            console.log("Employee ID:", user.id);
-            console.log("Employee Conversion Rate Response:", res.data);
-
             setEmployeeConversionRate(res.data);
           })
           .catch((err) => {
@@ -329,7 +326,7 @@ export const Dashboard = () => {
   };
 
   const handleStarEmployeeClick = () => {
-    if (stats.bestEmployee.id) {handleStarEmployeeClick
+    if (stats.bestEmployee.id) {
       handleEmployeeClick(stats.bestEmployee.id);
     }
   };
