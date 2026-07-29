@@ -103,9 +103,8 @@ public class AdminServiceImpl implements AdminService {
                 .stream()
                 .findFirst()
                 .map(employee -> {
-
                     double conversionRate = getConversionRateByEmployee(employee.getId());
-
+                    System.out.println("conversion rate : " + conversionRate);
                     return new BestEmployeeDto(
                             employee.getId(),
                             employee.getName(),
@@ -336,7 +335,6 @@ public class AdminServiceImpl implements AdminService {
                 employeeId,
                 LeadStatus.CLOSED
         );
-
         if (totalLeads == 0) {
             return 0.0;
         }

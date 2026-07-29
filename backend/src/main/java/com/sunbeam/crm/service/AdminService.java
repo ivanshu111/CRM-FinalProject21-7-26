@@ -16,6 +16,7 @@ public interface AdminService {
 
     double getConversionRate();
     BestEmployeeDto getBestPerformingEmployee();
+    double getConversionRateByEmployee(Integer employeeId);
 
     // Employee Resignation
     void submitResignation(ResignationRequestDto requestDto);
@@ -39,6 +40,6 @@ public interface AdminService {
     List<EmployeeResponseDto> getDeletedEmployees();
     void restoreEmployee(Integer employeeId);
 
-    double getConversionRateByEmployee(Integer employeeId);
+
 }
 

@@ -1,5 +1,6 @@
 package com.sunbeam.crm.repository;
 
+import com.sunbeam.crm.entity.Customer;
 import com.sunbeam.crm.entity.LeadStatus;
 import com.sunbeam.crm.entity.Leads;
 import com.sunbeam.crm.entity.Users;
@@ -23,4 +24,6 @@ public interface LeadsRepository extends JpaRepository<Leads, Integer> {
     long countByEmployeeId(Integer employeeId);
 
     long countByEmployeeIdAndStatus(Integer employeeId, LeadStatus leadStatus);
+
 }
+

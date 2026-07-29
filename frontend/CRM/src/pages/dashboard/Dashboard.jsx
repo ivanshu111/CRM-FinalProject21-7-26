@@ -156,6 +156,9 @@ export const Dashboard = () => {
               bestEmployee: best.data,
             });
 
+            console.log("best employee : ",best.data);
+
+
             const content = allCust.data.content || [];
             setCustomers(content);
 
