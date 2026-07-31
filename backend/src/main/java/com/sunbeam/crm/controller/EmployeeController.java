@@ -41,6 +41,8 @@ public class EmployeeController {
     public ResponseEntity<Double> getConversionRateByEmployee(@PathVariable Integer employeeId) {
         double conversionRate = adminService.getConversionRateByEmployee(employeeId);
         return ResponseEntity.ok(conversionRate);
+    }
+
     @PostMapping("/update-password")
     @PreAuthorize("hasAnyRole('EMPLOYEE', 'ADMIN')")
     public ResponseEntity<?> updatePassword(@Valid @RequestBody UpdatePasswordRequestDto dto) {
@@ -49,4 +51,5 @@ public class EmployeeController {
         response.put("message", "Password updated successfully");
         return ResponseEntity.ok(response);
     }
+
 }
